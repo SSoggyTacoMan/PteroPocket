@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../app_state.dart';
@@ -181,6 +182,30 @@ class _BackupsTabState extends State<BackupsTab>
     }
   }
 
+  Future<void> _download(BackupEntry backup) async {
+    final api = _api;
+    if (api == null) return;
+    try {
+      final url = await api.backupDownloadUrl(widget.server.uuid, backup.uuid);
+      if (!mounted) return;
+      if (url.isEmpty) {
+        _toast('No download URL returned.');
+        return;
+      }
+      final uri = Uri.tryParse(url);
+      if (uri == null ||
+          !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        Clipboard.setData(ClipboardData(text: url));
+        _toast('Download link copied');
+      } else {
+        _toast('Download started');
+      }
+    } on ApiException catch (failure) {
+      if (!mounted) return;
+      _toast(failure.message);
+    }
+  }
+
   Future<void> _copyLink(BackupEntry backup) async {
     try {
       final url = await _api!.backupDownloadUrl(
@@ -280,6 +305,7 @@ class _BackupsTabState extends State<BackupsTab>
                     onDelete: () => _delete(backup),
                     onCopyLink: () => _copyLink(backup),
                     onToggleLock: () => _toggleLock(backup),
+                    onDownload: () => _download(backup),
                   );
                 },
               ),
@@ -323,12 +349,14 @@ class _BackupRow extends StatelessWidget {
     required this.onDelete,
     required this.onCopyLink,
     required this.onToggleLock,
+    required this.onDownload,
   });
 
   final BackupEntry backup;
   final VoidCallback onDelete;
   final VoidCallback onCopyLink;
   final VoidCallback onToggleLock;
+  final VoidCallback onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -396,6 +424,7 @@ class _BackupRow extends StatelessWidget {
             ),
             onSelected: (value) {
               if (value == 'lock') onToggleLock();
+              if (value == 'download') onDownload();
               if (value == 'link') onCopyLink();
               if (value == 'delete') onDelete();
             },
@@ -406,6 +435,10 @@ class _BackupRow extends StatelessWidget {
                   backup.locked ? 'Unlock backup' : 'Lock backup',
                   style: T.bodyDim,
                 ),
+              ),
+              const PopupMenuItem<String>(
+                value: 'download',
+                child: Text('Download', style: T.bodyDim),
               ),
               const PopupMenuItem<String>(
                 value: 'link',

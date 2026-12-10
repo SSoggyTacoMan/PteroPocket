@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../app_state.dart';
@@ -219,6 +220,33 @@ class _FilesTabState extends State<FilesTab>
     }
   }
 
+  Future<void> _download(FileEntry entry) async {
+    final api = _api;
+    if (api == null) return;
+    try {
+      final url = await api.fileDownloadUrl(
+        widget.server.uuid,
+        joinPath(_directory, entry.name),
+      );
+      if (!mounted) return;
+      if (url.isEmpty) {
+        _toast('The panel returned no download URL.');
+        return;
+      }
+      final uri = Uri.tryParse(url);
+      if (uri == null ||
+          !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        Clipboard.setData(ClipboardData(text: url));
+        _toast('Could not open a browser; link copied');
+      } else {
+        _toast('Download started');
+      }
+    } on ApiException catch (failure) {
+      if (!mounted) return;
+      _toast(failure.message);
+    }
+  }
+
   Future<void> _copyDownload(FileEntry entry) async {
     final api = _api;
     if (api == null) return;
@@ -249,7 +277,8 @@ class _FilesTabState extends State<FilesTab>
         entry: entry,
         onRename: _rename,
         onDelete: _delete,
-        onDownload: entry.isFile ? () => _copyDownload(entry) : null,
+        onDownload: entry.isFile ? () => _download(entry) : null,
+        onCopyLink: entry.isFile ? () => _copyDownload(entry) : null,
         onCompress: () => _run(
           'Compressing',
           () =>
@@ -856,6 +885,7 @@ class _FileActions extends StatelessWidget {
     required this.onCompress,
     required this.onCopyName,
     this.onDownload,
+    this.onCopyLink,
     this.onExtract,
   });
 
@@ -865,6 +895,7 @@ class _FileActions extends StatelessWidget {
   final VoidCallback onCompress;
   final VoidCallback onCopyName;
   final VoidCallback? onDownload;
+  final VoidCallback? onCopyLink;
   final VoidCallback? onExtract;
 
   @override
@@ -913,11 +944,20 @@ class _FileActions extends StatelessWidget {
                 ),
                 if (onDownload != null)
                   GhostButton(
+                    label: 'Download',
+                    icon: Icons.download_rounded,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      onDownload!();
+                    },
+                  ),
+                if (onCopyLink != null)
+                  GhostButton(
                     label: 'Copy link',
                     icon: Icons.link_rounded,
                     onPressed: () {
                       Navigator.of(context).pop();
-                      onDownload!();
+                      onCopyLink!();
                     },
                   ),
                 if (entry.isFile)

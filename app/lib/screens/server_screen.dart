@@ -264,17 +264,20 @@ class _TopBar extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: kSans,
-                            fontSize: 23,
-                            height: 1.1,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.6,
-                            color: Palette.text,
+                        Hero(
+                          tag: 'server-name-${server.uuid}',
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: kSans,
+                              fontSize: 23,
+                              height: 1.1,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.6,
+                              color: Palette.text,
+                            ),
                           ),
                         ),
                       ],
