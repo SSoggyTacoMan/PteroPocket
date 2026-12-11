@@ -98,6 +98,30 @@ class Store {
     }
   }
 
+  static const String _cachePrefix = 'pteropocket.cache.';
+
+  Future<Map<String, dynamic>?> readCache(String accountId) async {
+    final raw = _prefs?.getString('$_cachePrefix$accountId');
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return asMap(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> writeCache(String accountId, Map<String, dynamic> data) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await prefs.setString('$_cachePrefix$accountId', jsonEncode(data));
+  }
+
+  Future<void> clearCache(String accountId) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await prefs.remove('$_cachePrefix$accountId');
+  }
+
   Future<List<String>> commandHistory(String serverUuid) async {
     final raw = _prefs?.getString('pteropocket.history.$serverUuid');
     if (raw == null || raw.isEmpty) return <String>[];

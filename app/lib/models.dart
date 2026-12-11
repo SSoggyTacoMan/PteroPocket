@@ -140,6 +140,22 @@ class ServerSummary {
     return status.isEmpty ? 'offline' : status;
   }
 
+  Map<String, dynamic> toJson() => {
+    'uuid': uuid,
+    'identifier': identifier,
+    'name': name,
+    'description': description,
+    'status': status,
+    'suspended': suspended,
+    'installing': installing,
+    'transferring': transferring,
+    'memoryLimitMb': memoryLimitMb,
+    'diskLimitMb': diskLimitMb,
+    'cpuLimitPct': cpuLimitPct,
+    'nodeName': nodeName,
+    'primaryAddress': primaryAddress,
+  };
+
   factory ServerSummary.fromJson(Map<String, dynamic> json) {
     final data = unwrapAttributes(json);
     final limits = asMap(data['limits']);
@@ -246,6 +262,32 @@ class ResourceStats {
       cpuPercent: asDouble(json['cpu_absolute']),
     );
   }
+}
+
+extension ResourceStatsCache on ResourceStats {
+  Map<String, dynamic> toJson() => {
+    'state': state,
+    'suspended': suspended,
+    'memoryBytes': memoryBytes,
+    'memoryLimitBytes': memoryLimitBytes,
+    'diskBytes': diskBytes,
+    'rxBytes': rxBytes,
+    'txBytes': txBytes,
+    'uptimeMs': uptimeMs,
+    'cpuPercent': cpuPercent,
+  };
+
+  static ResourceStats fromCache(Map<String, dynamic> json) => ResourceStats(
+    state: asString(json['state'], 'offline'),
+    suspended: asBool(json['suspended']),
+    memoryBytes: asInt(json['memoryBytes']),
+    memoryLimitBytes: asInt(json['memoryLimitBytes']),
+    diskBytes: asInt(json['diskBytes']),
+    rxBytes: asInt(json['rxBytes']),
+    txBytes: asInt(json['txBytes']),
+    uptimeMs: asInt(json['uptimeMs']),
+    cpuPercent: asDouble(json['cpuPercent']),
+  );
 }
 
 class ServerDetails {

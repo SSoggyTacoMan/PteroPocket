@@ -156,6 +156,13 @@ class _ServersScreenState extends State<ServersScreen> {
                                       : 'Synced ${formatRelative(synced)}',
                                   style: T.small,
                                 ),
+                                if (app.usingCache) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Cached data · refresh when online',
+                                    style: T.tiny.copyWith(color: Palette.warn),
+                                  ),
+                                ],
                                 const SizedBox(height: 11),
                                 Row(
                                   children: [

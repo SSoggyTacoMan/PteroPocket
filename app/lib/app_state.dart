@@ -7,6 +7,7 @@ import 'models.dart';
 import 'storage.dart';
 
 class AppState extends ChangeNotifier {
+  bool _disposed = false;
   final Store _store = Store.instance;
 
   List<Account> accounts = <Account>[];
@@ -19,6 +20,7 @@ class AppState extends ChangeNotifier {
   bool loadingServers = false;
   String? serversError;
   DateTime? lastSynced;
+  bool usingCache = false;
 
   /// Power actions are async on the node. They are tracked per server so a
   /// slow restart on one server does not block actions on another.
@@ -71,9 +73,11 @@ class AppState extends ChangeNotifier {
     if (current != null) {
       activeAccountId = current.id;
       api = PteroApi(current);
+      unawaited(_loadCache(current.id));
     } else if (accounts.isNotEmpty) {
       activeAccountId = accounts.first.id;
       api = PteroApi(accounts.first);
+      unawaited(_loadCache(accounts.first.id));
     }
     booting = false;
     notifyListeners();
@@ -151,6 +155,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> removeAccount(String id) async {
     accounts = accounts.where((candidate) => candidate.id != id).toList();
+    await _store.clearCache(id);
     await _store.saveAccounts(accounts);
     if (activeAccountId == id) {
       stopPolling();
@@ -168,6 +173,7 @@ class AppState extends ChangeNotifier {
       if (next != null) {
         activeAccountId = next.id;
         api = PteroApi(next);
+        unawaited(_loadCache(next.id));
       }
       await _store.setActiveAccountId(activeAccountId);
       notifyListeners();
@@ -183,6 +189,7 @@ class AppState extends ChangeNotifier {
     api = null;
     accounts = <Account>[];
     activeAccountId = null;
+    usingCache = false;
     stats.clear();
     _pendingPowerSignals.clear();
     _powerNotices.clear();
@@ -248,6 +255,17 @@ class AppState extends ChangeNotifier {
       }
       lastSynced = DateTime.now();
       notifyListeners();
+      if (activeAccountId != null) {
+        unawaited(
+          _store.writeCache(activeAccountId!, {
+            'servers': servers.map((server) => server.toJson()).toList(),
+            'stats': {
+              for (final entry in stats.entries)
+                entry.key: entry.value.toJson(),
+            },
+          }),
+        );
+      }
     } finally {
       _refreshingStats = false;
     }
@@ -357,6 +375,36 @@ class AppState extends ChangeNotifier {
     _pollTimer = null;
   }
 
+  Future<void> _loadCache(String accountId) async {
+    final cache = await _store.readCache(accountId);
+    if (cache == null || _disposed) return;
+    final rows = asList(cache['servers']);
+    final loadedServers = rows
+        .map((row) => ServerSummary.fromJson(asMap(row)))
+        .toList();
+    final loadedStats = <String, ResourceStats>{};
+    final rawStats = asMap(cache['stats']);
+    for (final entry in rawStats.entries) {
+      loadedStats[entry.key] = ResourceStatsCache.fromCache(asMap(entry.value));
+    }
+    servers = loadedServers;
+    stats
+      ..clear()
+      ..addAll(loadedStats);
+    for (final server in loadedServers) {
+      stats.putIfAbsent(
+        server.uuid,
+        () => ResourceStats(state: server.displayStatus),
+      );
+    }
+    usingCache = true;
+    _notifyIfAlive();
+  }
+
+  void _notifyIfAlive() {
+    if (!_disposed) notifyListeners();
+  }
+
   String _newId() =>
       '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${accounts.length}';
 
@@ -390,6 +438,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     stopPolling();
     api?.close();
     super.dispose();
