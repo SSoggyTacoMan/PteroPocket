@@ -14,6 +14,7 @@ import 'files_tab.dart';
 import 'network_tab.dart';
 import 'overview_tab.dart';
 import 'players_tab.dart';
+import 'databases_tab.dart';
 import 'schedules_tab.dart';
 import 'startup_tab.dart';
 
@@ -39,7 +40,7 @@ class _ServerScreenState extends State<ServerScreen>
     super.initState();
     _name = widget.server.name;
     _description = widget.server.description;
-    _tabs = TabController(length: 9, vsync: this);
+    _tabs = TabController(length: 10, vsync: this);
     _socket = ConsoleSocket(
       api: widget.app.api!,
       serverUuid: widget.server.uuid,
@@ -132,22 +133,28 @@ class _ServerScreenState extends State<ServerScreen>
                 active: current == 5,
               ),
               _MoreTile(
-                icon: Icons.schedule_rounded,
-                label: 'Schedules',
+                icon: Icons.storage_outlined,
+                label: 'Databases',
                 index: 6,
                 active: current == 6,
               ),
               _MoreTile(
-                icon: Icons.tune_rounded,
-                label: 'Startup',
+                icon: Icons.schedule_rounded,
+                label: 'Schedules',
                 index: 7,
                 active: current == 7,
               ),
               _MoreTile(
-                icon: Icons.history_rounded,
-                label: 'Activity',
+                icon: Icons.tune_rounded,
+                label: 'Startup',
                 index: 8,
                 active: current == 8,
+              ),
+              _MoreTile(
+                icon: Icons.history_rounded,
+                label: 'Activity',
+                index: 9,
+                active: current == 9,
               ),
             ],
           ),
@@ -194,6 +201,7 @@ class _ServerScreenState extends State<ServerScreen>
                   FilesTab(app: widget.app, server: widget.server),
                   BackupsTab(app: widget.app, server: widget.server),
                   NetworkTab(app: widget.app, server: widget.server),
+                  DatabasesTab(app: widget.app, server: widget.server),
                   SchedulesTab(app: widget.app, server: widget.server),
                   StartupTab(app: widget.app, server: widget.server),
                   ActivityTab(app: widget.app, server: widget.server),
@@ -391,25 +399,28 @@ class _ServerNavBar extends StatelessWidget {
     final moreLabel = switch (index) {
       4 => 'Backups',
       5 => 'Network',
-      6 => 'Schedules',
-      7 => 'Startup',
-      8 => 'Activity',
+      6 => 'Databases',
+      7 => 'Schedules',
+      8 => 'Startup',
+      9 => 'Activity',
       _ => 'More',
     };
     final moreIcon = switch (index) {
       4 => Icons.inventory_2_outlined,
       5 => Icons.lan_outlined,
-      6 => Icons.schedule_outlined,
-      7 => Icons.tune_rounded,
-      8 => Icons.history_rounded,
+      6 => Icons.storage_outlined,
+      7 => Icons.schedule_outlined,
+      8 => Icons.tune_rounded,
+      9 => Icons.history_rounded,
       _ => Icons.more_horiz_rounded,
     };
     final moreSelectedIcon = switch (index) {
       4 => Icons.inventory_2_rounded,
       5 => Icons.lan_rounded,
-      6 => Icons.schedule_rounded,
-      7 => Icons.tune_rounded,
-      8 => Icons.history_rounded,
+      6 => Icons.storage_rounded,
+      7 => Icons.schedule_rounded,
+      8 => Icons.tune_rounded,
+      9 => Icons.history_rounded,
       _ => Icons.more_horiz_rounded,
     };
     return Container(

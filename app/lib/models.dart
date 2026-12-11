@@ -556,6 +556,62 @@ class ScheduleTask {
   }
 }
 
+class DatabaseEntry {
+  const DatabaseEntry({
+    required this.id,
+    required this.name,
+    this.host = '',
+    this.port = 0,
+    this.username = '',
+    this.connectionsFrom = '',
+    this.maxConnections = 0,
+    this.password,
+  });
+
+  final String id;
+  final String name;
+  final String host;
+  final int port;
+  final String username;
+  final String connectionsFrom;
+  final int maxConnections;
+  final String? password;
+
+  String get address {
+    if (host.isEmpty) return '—';
+    return port > 0 ? '$host:$port' : host;
+  }
+
+  factory DatabaseEntry.fromJson(Map<String, dynamic> json) {
+    final raw = asMap(json);
+    final data = unwrapAttributes(raw);
+    final host = asMap(data['host']);
+    final relationships = asMap(raw['relationships']).isEmpty
+        ? asMap(data['relationships'])
+        : asMap(raw['relationships']);
+    final password = asString(
+      asMap(
+        asMap(asMap(relationships['password'])['data'])['attributes'],
+      )['password'],
+      asString(data['password']),
+    );
+
+    return DatabaseEntry(
+      id: asString(data['id']),
+      name: asString(data['name'], 'Database'),
+      host: asString(host['address'], asString(host['ip'])),
+      port: asInt(host['port']),
+      username: asString(data['username']),
+      connectionsFrom: asString(
+        data['connections_from'],
+        asString(data['remote']),
+      ),
+      maxConnections: asInt(data['max_connections']),
+      password: password.isEmpty ? null : password,
+    );
+  }
+}
+
 class AllocationEntry {
   const AllocationEntry({
     required this.id,

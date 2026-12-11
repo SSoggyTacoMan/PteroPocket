@@ -24,6 +24,7 @@ the panel's own web UI does. No proxy, no CORS config, no server of your own.
 - **Schedules** — cron, tasks, next/last run and run-now
 - **Network** — allocations, primary port, copy address, make primary
 - **Startup** — read the startup command and edit egg variables
+- **Databases** — list, create, rotate password, delete, copy credentials
 - **Activity** — the server's audit log
 - **Files** — plus uploads via the signed upload URL and copy-download-link
 - **Servers** — search by name, port or node; skeleton loading

@@ -553,6 +553,49 @@ class PteroApi {
     );
   }
 
+  // -------------------------------------------------------------- databases
+
+  Future<List<DatabaseEntry>> databases(String uuid) async {
+    final rows = await _getList(await _serverPath(uuid, '/databases'));
+    return rows.map(DatabaseEntry.fromJson).toList();
+  }
+
+  Future<DatabaseEntry> createDatabase(
+    String uuid, {
+    required String name,
+    String remote = '%',
+  }) async {
+    final decoded = asMap(
+      await _send(
+        'POST',
+        await _serverPath(uuid, '/databases'),
+        json: {'database': name, 'remote': remote},
+      ),
+    );
+    return DatabaseEntry.fromJson(decoded);
+  }
+
+  Future<String?> rotateDatabasePassword(String uuid, String databaseId) async {
+    final decoded = asMap(
+      await _send(
+        'POST',
+        await _serverPath(uuid, '/databases/$databaseId/rotate-password'),
+      ),
+    );
+    final relationships = asMap(decoded['relationships']);
+    final password = asString(
+      asMap(
+        asMap(asMap(relationships['password'])['data'])['attributes'],
+      )['password'],
+      asString(asMap(decoded['attributes'])['password']),
+    );
+    return password.isEmpty ? null : password;
+  }
+
+  Future<void> deleteDatabase(String uuid, String databaseId) async {
+    await _send('DELETE', await _serverPath(uuid, '/databases/$databaseId'));
+  }
+
   // -------------------------------------------------------------- activity
 
   Future<List<ActivityEntry>> activity(String uuid, {int maxPages = 3}) async {
