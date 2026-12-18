@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app_state.dart';
 import 'screens/connect_screen.dart';
@@ -7,7 +9,7 @@ import 'screens/servers_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
@@ -20,7 +22,23 @@ void main() {
       systemNavigationBarContrastEnforced: false,
     ),
   );
-  runApp(const PteropocketApp());
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = const String.fromEnvironment(
+        'SENTRY_DSN',
+        defaultValue:
+            'https://6449efe71422f448ea1a429252efc3af@o4512544192856064.ingest.de.sentry.io/4512621609025616',
+      );
+      options.environment = const String.fromEnvironment(
+        'SENTRY_ENVIRONMENT',
+        defaultValue: kReleaseMode ? 'production' : 'development',
+      );
+      options.release = 'pteropocket@1.0.0+1';
+      options.sendDefaultPii = false;
+      options.tracesSampleRate = kReleaseMode ? 0.1 : 1.0;
+    },
+    appRunner: () => runApp(SentryWidget(child: const PteropocketApp())),
+  );
 }
 
 class PteropocketApp extends StatefulWidget {
