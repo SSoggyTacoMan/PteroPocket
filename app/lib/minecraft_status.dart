@@ -48,4 +48,10 @@ class MinecraftPlayer {
 
   final String name;
   final String uuid;
+
+  /// Names reach us from sources we don't control. Anything else, such as the
+  /// selector `@a`, would change what a command does. The optional `.` or `*`
+  /// is the Bedrock (Floodgate) prefix.
+  static bool isSafeName(String name) =>
+      RegExp(r'^[.*]?[A-Za-z0-9_]{1,16}$').hasMatch(name);
 }

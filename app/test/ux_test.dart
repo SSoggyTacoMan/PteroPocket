@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:pteropocket/api.dart';
 import 'package:pteropocket/app_state.dart';
 import 'package:pteropocket/console_socket.dart';
+import 'package:pteropocket/minecraft_status.dart';
 import 'package:pteropocket/models.dart';
 import 'package:pteropocket/screens/server_screen.dart';
 import 'package:pteropocket/screens/servers_screen.dart';
@@ -90,6 +91,15 @@ void main() {
 
     expect(socket.lines.last.text, '> kick Alex  op Mallory');
     socket.dispose();
+  });
+
+  test('only real player names are safe to put in a command', () {
+    for (final name in ['Alex', 'x_1', '.BedrockUser', '*Bedrock_2']) {
+      expect(MinecraftPlayer.isSafeName(name), isTrue, reason: name);
+    }
+    for (final name in ['@a', 'Alex op', '', 'a' * 17, 'x\ny']) {
+      expect(MinecraftPlayer.isSafeName(name), isFalse, reason: name);
+    }
   });
 
   testWidgets('online and offline chips filter the server list', (

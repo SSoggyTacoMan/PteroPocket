@@ -153,7 +153,14 @@ class _PlayersTabState extends State<PlayersTab> {
     _toast(done);
   }
 
+  bool _refuseName(String name) {
+    if (MinecraftPlayer.isSafeName(name)) return false;
+    _toast('That is not a valid player name. Use the console instead.');
+    return true;
+  }
+
   Future<void> _onlineActions(MinecraftPlayer player) async {
+    if (_refuseName(player.name)) return;
     if (!widget.socket.connected) {
       _toast('Console is offline. Start the server, then reconnect.');
       return;
@@ -577,7 +584,9 @@ class _PlayersTabState extends State<PlayersTab> {
                     player: rows[index],
                     actionLabel: actionLabel,
                     enabled: enabled,
-                    onAction: () => onAction(rows[index]),
+                    onAction: () {
+                      if (!_refuseName(rows[index].name)) onAction(rows[index]);
+                    },
                   ),
                 ],
               ],
