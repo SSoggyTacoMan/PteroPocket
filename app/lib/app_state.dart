@@ -112,7 +112,12 @@ class AppState extends ChangeNotifier {
 
     final probe = PteroApi(candidate);
     try {
-      await probe.clientAccount();
+      // A web page or a wrong path also answers 200, with nothing to parse.
+      if ((await probe.clientAccount()).isEmpty) {
+        throw ApiException(
+          'That address did not answer like a panel. Check the URL.',
+        );
+      }
     } finally {
       probe.close();
     }
@@ -121,6 +126,7 @@ class AppState extends ChangeNotifier {
     api?.close();
     api = PteroApi(candidate);
     activeAccountId = candidate.id;
+    _resetSync();
     stats.clear();
     _pendingPowerSignals.clear();
     _powerNotices.clear();
@@ -139,6 +145,7 @@ class AppState extends ChangeNotifier {
     activeAccountId = id;
     api?.close();
     api = null;
+    _resetSync();
     stats.clear();
     _pendingPowerSignals.clear();
     _powerNotices.clear();
@@ -158,10 +165,10 @@ class AppState extends ChangeNotifier {
     await _store.clearCache(id);
     await _store.saveAccounts(accounts);
     if (activeAccountId == id) {
-      stopPolling();
       api?.close();
       api = null;
       activeAccountId = null;
+      _resetSync();
       stats.clear();
       _pendingPowerSignals.clear();
       _powerNotices.clear();
@@ -189,7 +196,7 @@ class AppState extends ChangeNotifier {
     api = null;
     accounts = <Account>[];
     activeAccountId = null;
-    usingCache = false;
+    _resetSync();
     stats.clear();
     _pendingPowerSignals.clear();
     _powerNotices.clear();
@@ -202,6 +209,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forgets the sync state of the previous account, including a request that
+  /// is still in flight for it.
+  void _resetSync() {
+    loadingServers = false;
+    usingCache = false;
+    lastSynced = null;
+  }
+
   Future<void> refreshServers() async {
     final client = api;
     if (client == null || loadingServers) return;
@@ -210,7 +225,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       final list = await client.servers();
+      if (client != api) return;
       servers = list;
+      usingCache = false;
       lastSynced = DateTime.now();
       for (final server in servers) {
         stats.putIfAbsent(
@@ -219,10 +236,13 @@ class AppState extends ChangeNotifier {
         );
       }
     } on ApiException catch (failure) {
+      if (client != api) return;
       serversError = failure.message;
     } finally {
-      loadingServers = false;
-      notifyListeners();
+      if (client == api) {
+        loadingServers = false;
+        _notifyIfAlive();
+      }
     }
     await refreshStats();
   }
@@ -241,6 +261,7 @@ class AppState extends ChangeNotifier {
           }
         }),
       );
+      if (client != api) return;
       for (
         var index = 0;
         index < servers.length && index < results.length;

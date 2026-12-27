@@ -72,14 +72,15 @@ class _ServersScreenState extends State<ServersScreen> {
             ? 0.0
             : cpuValues.reduce((a, b) => a + b) / cpuValues.length;
         final query = _query.trim().toLowerCase();
-        final filtered = query.isEmpty
-            ? servers
-            : servers.where((server) {
-                return server.name.toLowerCase().contains(query) ||
-                    server.identifier.toLowerCase().contains(query) ||
-                    server.nodeName.toLowerCase().contains(query) ||
-                    (server.primaryAddress ?? '').toLowerCase().contains(query);
-              }).toList();
+        final filtered = servers.where((server) {
+          final running = app.stateFor(server) == 'running';
+          if (_filter == 'online' && !running) return false;
+          if (_filter == 'offline' && running) return false;
+          return server.name.toLowerCase().contains(query) ||
+              server.identifier.toLowerCase().contains(query) ||
+              server.nodeName.toLowerCase().contains(query) ||
+              (server.primaryAddress ?? '').toLowerCase().contains(query);
+        }).toList();
 
         return Scaffold(
           drawer: _PanelDrawer(app: app),
@@ -304,12 +305,14 @@ class _ServersScreenState extends State<ServersScreen> {
                     ),
                   )
                 else if (filtered.isEmpty)
-                  const SliverFillRemaining(
+                  SliverFillRemaining(
                     hasScrollBody: false,
                     child: EmptyState(
                       icon: Icons.search_off_rounded,
                       title: 'No servers match',
-                      body: 'Try a name, port or node.',
+                      body: query.isEmpty
+                          ? 'No server is $_filter right now.'
+                          : 'Try a name, port or node, or the All filter.',
                     ),
                   )
                 else

@@ -41,6 +41,8 @@ class _ServerScreenState extends State<ServerScreen>
     _name = widget.server.name;
     _description = widget.server.description;
     _tabs = TabController(length: 10, vsync: this);
+    _tabs.addListener(_onTabChanged);
+    WidgetsBinding.instance.addObserver(this);
     _socket = ConsoleSocket(
       api: widget.app.api!,
       serverUuid: widget.server.uuid,

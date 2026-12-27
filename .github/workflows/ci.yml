@@ -37,3 +37,52 @@ jobs:
       - name: Test
         working-directory: app
         run: flutter test
+
+  apk:
+    name: Release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.0"
+          channel: stable
+          cache: true
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Throwaway signing key
+        working-directory: app/android
+        run: |
+          keytool -genkeypair -keystore ci.jks -alias ci -keyalg RSA -keysize 2048 \
+            -validity 1 -storepass cipassword -keypass cipassword -dname CN=pteropocket-ci
+          {
+            echo "storeFile=ci.jks"
+            echo "storePassword=cipassword"
+            echo "keyAlias=ci"
+            echo "keyPassword=cipassword"
+          } > key.properties
+
+      - name: Build release APK
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: Check the APK uses the configured key
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$APKSIGNER" verify --print-certs app/build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
+          grep -q "CN=pteropocket-ci" certs.txt

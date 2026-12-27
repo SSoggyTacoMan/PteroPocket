@@ -67,14 +67,12 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
+    final contents = _controller.text;
     try {
-      await widget.api.writeFile(
-        widget.serverUuid,
-        widget.path,
-        _controller.text,
-      );
+      await widget.api.writeFile(widget.serverUuid, widget.path, contents);
       if (!mounted) return;
-      setState(() => _dirty = false);
+      // Keystrokes made while saving are still unsaved.
+      setState(() => _dirty = _controller.text != contents);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Saved'), duration: Duration(seconds: 2)),
       );
@@ -123,7 +121,7 @@ class _FileEditorScreenState extends State<FileEditorScreen> {
             ],
           ),
         );
-        if (leave == true && context.mounted) Navigator.of(context).pop(false);
+        if (leave == true && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
         appBar: AppBar(

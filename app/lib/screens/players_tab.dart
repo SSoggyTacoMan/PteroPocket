@@ -229,7 +229,7 @@ class _PlayersTabState extends State<PlayersTab> {
                 danger: true,
                 onTap: () async {
                   Navigator.of(context).pop();
-                  final result = await _askBan();
+                  final result = await _askBan(player.name);
                   if (result == null) return;
                   final (name, reason) = result;
                   await _command(
@@ -273,8 +273,8 @@ class _PlayersTabState extends State<PlayersTab> {
     return result;
   }
 
-  Future<(String, String)?> _askBan() async {
-    final name = TextEditingController();
+  Future<(String, String)?> _askBan([String player = '']) async {
+    final name = TextEditingController(text: player);
     final reason = TextEditingController();
     final result = await showDialog<(String, String)>(
       context: context,

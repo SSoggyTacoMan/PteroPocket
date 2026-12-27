@@ -311,8 +311,8 @@ class _FilesTabState extends State<FilesTab>
     }
 
     HapticFeedback.selectionClick();
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
         builder: (context) => FileEditorScreen(
           api: _api!,
           serverUuid: widget.server.uuid,
@@ -321,7 +321,8 @@ class _FilesTabState extends State<FilesTab>
         ),
       ),
     );
-    if (changed == true) await _load();
+    // The back button returns no result, so always pick up a saved size.
+    if (mounted) await _load();
   }
 
   Future<void> _rename(FileEntry entry) async {
