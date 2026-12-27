@@ -26,6 +26,7 @@ class _FilesTabState extends State<FilesTab>
   String _directory = '/';
   List<FileEntry> _entries = const <FileEntry>[];
   bool _loading = true;
+  int _latestLoad = 0;
   bool _selecting = false;
   final Set<String> _selected = <String>{};
   String? _error;
@@ -45,22 +46,24 @@ class _FilesTabState extends State<FilesTab>
   Future<void> _load() async {
     final api = _api;
     if (api == null) return;
+    // Only the newest listing may touch the screen.
+    final load = ++_latestLoad;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final entries = await api.listFiles(widget.server.uuid, _directory);
-      if (!mounted) return;
+      if (!mounted || load != _latestLoad) return;
       setState(() => _entries = entries);
     } on ApiException catch (failure) {
-      if (!mounted) return;
+      if (!mounted || load != _latestLoad) return;
       setState(() {
         _entries = const <FileEntry>[];
         _error = failure.message;
       });
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && load == _latestLoad) setState(() => _loading = false);
     }
   }
 

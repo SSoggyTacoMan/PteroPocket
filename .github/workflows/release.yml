@@ -70,11 +70,12 @@ jobs:
             exit 0
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.jks
+          # A backslash starts an escape in a .properties file, so double it.
           {
             echo "storeFile=release.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            printf '%s\n' "storePassword=${KEYSTORE_PASSWORD//\\/\\\\}"
+            printf '%s\n' "keyAlias=${KEY_ALIAS//\\/\\\\}"
+            printf '%s\n' "keyPassword=${KEY_PASSWORD//\\/\\\\}"
           } > key.properties
 
       - name: Build release APK

@@ -252,8 +252,11 @@ class AppState extends ChangeNotifier {
     if (client == null || servers.isEmpty || _refreshingStats) return;
     _refreshingStats = true;
     try {
+      // The list can be replaced while we wait, so results are matched to the
+      // servers they were asked for.
+      final asked = servers;
       final results = await Future.wait(
-        servers.map((server) async {
+        asked.map((server) async {
           try {
             return await client.resources(server.uuid);
           } on ApiException {
@@ -262,14 +265,10 @@ class AppState extends ChangeNotifier {
         }),
       );
       if (client != api) return;
-      for (
-        var index = 0;
-        index < servers.length && index < results.length;
-        index++
-      ) {
+      for (var index = 0; index < results.length; index++) {
         final result = results[index];
         if (result != null) {
-          final uuid = servers[index].uuid;
+          final uuid = asked[index].uuid;
           stats[uuid] = result;
           _recordCpu(uuid, result.cpuPercent);
         }

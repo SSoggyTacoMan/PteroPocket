@@ -13,11 +13,6 @@ val keyProperties = Properties().apply {
     if (keyPropertiesFile.exists()) keyPropertiesFile.inputStream().use { load(it) }
 }
 
-fun keyProperty(name: String): String =
-    requireNotNull(keyProperties.getProperty(name)?.takeIf { it.isNotBlank() }) {
-        "android/key.properties is missing '$name'"
-    }
-
 android {
     namespace = "dev.pteropocket.pteropocket"
     compileSdk = flutter.compileSdkVersion
@@ -42,10 +37,11 @@ android {
     signingConfigs {
         if (keyPropertiesFile.exists()) {
             create("release") {
-                storeFile = rootProject.file(keyProperty("storeFile"))
-                storePassword = keyProperty("storePassword")
-                keyAlias = keyProperty("keyAlias")
-                keyPassword = keyProperty("keyPassword")
+                // Missing values stay null, so only a release build fails on them.
+                storeFile = keyProperties.getProperty("storeFile")?.let(rootProject::file)
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
             }
         }
     }
