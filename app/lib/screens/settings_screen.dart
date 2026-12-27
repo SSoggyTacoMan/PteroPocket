@@ -141,8 +141,11 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
+    final navigator = Navigator.of(context);
     await app.forgetEverything();
+    // Back to the connect screen underneath.
+    navigator.popUntil((route) => route.isFirst);
   }
 }
 
@@ -258,8 +261,10 @@ class _AccountCard extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
     HapticFeedback.lightImpact();
+    final navigator = Navigator.of(context);
     await app.removeAccount(account.id);
+    if (app.accounts.isEmpty) navigator.popUntil((route) => route.isFirst);
   }
 }

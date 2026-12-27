@@ -10,14 +10,15 @@ the panel's own web UI does. No proxy, no CORS config, no server of your own.
 
 ## What it does
 
-- **Servers** — list with live state and CPU / memory / disk meters, pull to refresh
+- **Servers** — live state and CPU / memory / disk meters, search by name, port
+  or node, online / offline filters, pull to refresh
 - **Overview** — start / stop / restart / kill, live CPU sparkline, network and
   uptime, allocations, SFTP details, node, schedules (with "run now")
 - **Console** — real websocket to the node (Wings): live output, ANSI stripped,
   command history persisted per server, reconnect with backoff
 - **Files** — browse, open and edit text files, rename, new folder, delete,
   compress to `.zip` / `.tar.gz`, extract archives, multi-select bulk
-  delete/zip, upload via the signed URL
+  delete/zip, upload and download via signed URLs
 - **Players** — whitelist, bans and ops from the server files; add/remove,
   ban/pardon, op/deop; online players from the console or mcsrvstat
 - **Backups** — list, create, delete, lock/unlock, copy a signed download link
@@ -26,8 +27,6 @@ the panel's own web UI does. No proxy, no CORS config, no server of your own.
 - **Startup** — read the startup command and edit egg variables
 - **Databases** — list, create, rotate password, delete, copy credentials
 - **Activity** — the server's audit log
-- **Files** — plus uploads via the signed upload URL and copy-download-link
-- **Servers** — search by name, port or node; skeleton loading
 - **Server details** — rename / re-describe the server from the app
 
 ## Getting a client API key
@@ -57,6 +56,31 @@ flutter test                # unit tests for parsing and formatting
 
 Requires Flutter 3.44+ (Dart 3.12+). The Android build needs the Android SDK;
 the iOS build needs Xcode with an Apple developer signing identity.
+
+## Release signing (Android)
+
+Without a signing key, `flutter build apk --release` uses the debug key. Such a
+build cannot update an app installed from another machine or CI run.
+
+Create a key once and keep a backup; a lost key cannot be replaced:
+
+```bash
+keytool -genkeypair -v -keystore app/android/release.jks \
+  -alias pteropocket -keyalg RSA -keysize 2048 -validity 10000
+```
+
+For local builds, create `app/android/key.properties` (gitignored, like `*.jks`):
+
+```properties
+storeFile=release.jks
+storePassword=...
+keyAlias=pteropocket
+keyPassword=...
+```
+
+`storeFile` is relative to `app/android/`. For GitHub releases, set these
+repository secrets: `ANDROID_KEYSTORE_BASE64` (`base64 < release.jks`),
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
 
 ## How it talks to the panel
 

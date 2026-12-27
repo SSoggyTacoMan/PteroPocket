@@ -15,13 +15,30 @@ it needs no proxy, no CORS configuration and no server of your own.
 | Servers | live status, CPU / memory / disk meters, pull to refresh |
 | Overview | start / stop / restart / kill (with confirms), live CPU sparkline, network, uptime, allocations, SFTP details, node, schedules |
 | Console | real Wings websocket, live output, command history, auto-reconnect |
-| Files | browse, edit text files, rename, new folder, delete, zip / unzip |
+| Files | browse, edit text files, upload, download, rename, new folder, delete, zip / unzip |
+| Players | whitelist, bans, ops, online players |
 | Backups | list, create, delete, copy a signed download link |
+| Schedules | cron schedules, tasks, run now |
 | Network | allocations, primary port, copy address, make primary |
+| Startup | startup command, egg variables |
+| Databases | create, rotate password, delete, copy credentials |
 | Activity | the server's audit log |
 | Settings | multiple panels, key masking, remove account / remove all |
 
-## Quick start
+## Install on Android
+
+1. Download `Pteropocket-latest.apk` from the
+   [latest release](https://github.com/SSoggyTacoMan/PteroPocket/releases/latest).
+2. Open it and allow your browser to install unknown apps when Android asks.
+3. In the app, enter your panel's `https://` address and a client API key.
+
+If an update fails with "App not installed", the new APK was signed with a
+different key. Uninstall the old app first; you will need to add your panel
+again.
+
+There is no iOS download. Build it from source with Xcode.
+
+## Build from source
 
 ```bash
 cd app

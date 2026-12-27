@@ -153,7 +153,14 @@ class _PlayersTabState extends State<PlayersTab> {
     _toast(done);
   }
 
+  bool _refuseName(String name) {
+    if (MinecraftPlayer.isSafeName(name)) return false;
+    _toast('That is not a valid player name. Use the console instead.');
+    return true;
+  }
+
   Future<void> _onlineActions(MinecraftPlayer player) async {
+    if (_refuseName(player.name)) return;
     if (!widget.socket.connected) {
       _toast('Console is offline. Start the server, then reconnect.');
       return;
@@ -229,7 +236,7 @@ class _PlayersTabState extends State<PlayersTab> {
                 danger: true,
                 onTap: () async {
                   Navigator.of(context).pop();
-                  final result = await _askBan();
+                  final result = await _askBan(player.name);
                   if (result == null) return;
                   final (name, reason) = result;
                   await _command(
@@ -273,8 +280,8 @@ class _PlayersTabState extends State<PlayersTab> {
     return result;
   }
 
-  Future<(String, String)?> _askBan() async {
-    final name = TextEditingController();
+  Future<(String, String)?> _askBan([String player = '']) async {
+    final name = TextEditingController(text: player);
     final reason = TextEditingController();
     final result = await showDialog<(String, String)>(
       context: context,
@@ -577,7 +584,9 @@ class _PlayersTabState extends State<PlayersTab> {
                     player: rows[index],
                     actionLabel: actionLabel,
                     enabled: enabled,
-                    onAction: () => onAction(rows[index]),
+                    onAction: () {
+                      if (!_refuseName(rows[index].name)) onAction(rows[index]);
+                    },
                   ),
                 ],
               ],

@@ -29,7 +29,7 @@ jobs:
           java-version: "17"
 
       - name: Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: "3.44.0"
           channel: stable
@@ -57,9 +57,34 @@ jobs:
         working-directory: app
         run: flutter test
 
+      - name: Signing key
+        working-directory: app/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret. Signing with a throwaway debug key, so this APK cannot update an installed one."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.jks
+          # A backslash starts an escape in a .properties file, so double it.
+          {
+            echo "storeFile=release.jks"
+            printf '%s\n' "storePassword=${KEYSTORE_PASSWORD//\\/\\\\}"
+            printf '%s\n' "keyAlias=${KEY_ALIAS//\\/\\\\}"
+            printf '%s\n' "keyPassword=${KEY_PASSWORD//\\/\\\\}"
+          } > key.properties
+
       - name: Build release APK
         working-directory: app
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number="${{ github.run_number }}"
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f app/android/release.jks app/android/key.properties
 
       - name: Package
         run: |
@@ -79,7 +104,7 @@ jobs:
           if-no-files-found: error
 
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: v${{ env.APP_VERSION }}-${{ github.run_number }}
           name: Pteropocket ${{ env.APP_VERSION }} (build ${{ github.run_number }})
