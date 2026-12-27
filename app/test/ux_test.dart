@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pteropocket/api.dart';
 import 'package:pteropocket/app_state.dart';
+import 'package:pteropocket/console_socket.dart';
 import 'package:pteropocket/models.dart';
 import 'package:pteropocket/screens/server_screen.dart';
 import 'package:pteropocket/screens/servers_screen.dart';
@@ -80,6 +81,15 @@ void main() {
 
     expect(state.accounts, isEmpty);
     state.dispose();
+  });
+
+  test('a player name cannot smuggle in a second console command', () {
+    final socket = ConsoleSocket(api: _emptyPanel(), serverUuid: 'a');
+
+    socket.sendCommand('kick Alex\r\nop Mallory');
+
+    expect(socket.lines.last.text, '> kick Alex  op Mallory');
+    socket.dispose();
   });
 
   testWidgets('online and offline chips filter the server list', (

@@ -264,7 +264,9 @@ class ConsoleSocket extends ChangeNotifier {
   }
 
   void sendCommand(String command) {
-    final trimmed = command.trim();
+    // A line break would start a second command on the node, and player names
+    // come from sources we don't control.
+    final trimmed = command.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), ' ').trim();
     if (trimmed.isEmpty) return;
     _append('> $trimmed', ConsoleKind.daemon);
     _send('send command', trimmed);
